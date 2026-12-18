@@ -38,6 +38,11 @@ def check_line(text):
         code = ord(ch)
         if code < 0x20 or code == 0x7F:
             raise ValueError(f"entry contains a control character: U+{code:04X}")
+        # Invisible characters (zero-width joiners, a byte-order mark,
+        # non-breaking spaces) would make the counted length disagree
+        # with what a reader sees, so they are not allowed either.
+        if code in (0x00A0, 0x200B, 0x200C, 0x200D, 0xFEFF):
+            raise ValueError(f"entry contains an invisible character: U+{code:04X}")
     # Encoding here proves the line can be written as UTF-8 later.
     text.encode("utf-8")
     return text
@@ -104,6 +109,8 @@ def run_self_test():
     expect_rejected("padded at the back ", "trailing whitespace")
     expect_rejected("", "an empty line")
     expect_rejected("tab\tinside", "a control character")
+    expect_rejected("zero\u200bwidth", "a zero-width character")
+    expect_rejected("non\u00a0breaking", "a non-breaking space")
 
     # The shipped line itself is legal and within budget.
     check_line(LINE)
